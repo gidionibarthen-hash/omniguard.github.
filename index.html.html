@@ -1,0 +1,385 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { 
+  Shield, Users, Package, Settings, LogOut, 
+  Camera, User, Plus, Trash2, ClipboardList, MapPin, UserCheck, CheckCircle, AlertTriangle, Lock
+} from 'lucide-react';
+
+const DashboardView = ({ officeName, officerNames, officerPhotos, tamu, barang, selectedShift, patrolTime, patrolCounts }) => {
+  const nextPatrol = `${((parseInt(patrolTime) + 1) % 24).toString().padStart(2, '0')}:00`;
+  const activeOfficers = officerNames.filter((name, i) => name.trim() !== '' && officerPhotos[i]);
+
+  return (
+  <div className="p-4 space-y-4 pb-24">
+    <div className="bg-blue-900 text-white p-6 rounded-2xl shadow-lg mb-6">
+      <h2 className="text-xl font-bold">{officeName}</h2>
+      <p className="text-blue-300 text-sm">OmniGuard Security System</p>
+    </div>
+    <h1 className="text-lg font-bold text-gray-800">Ringkasan Hari Ini</h1>
+    <div className="bg-white p-4 rounded-xl shadow border border-blue-100">
+      <h3 className="text-xs font-bold mb-3 text-blue-900 uppercase tracking-wider flex items-center gap-2">
+        <User className="w-4 h-4" /> Satpam Bertugas
+      </h3>
+      <div className="space-y-2">
+        {activeOfficers.length > 0 ? activeOfficers.map((name, i) => (
+          <div key={i} className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 font-bold text-xs">
+              {name.charAt(0)}
+            </div>
+            <div>
+              <p className="font-bold text-gray-900 leading-tight text-sm">
+                {name} <span className="text-[10px] text-gray-400 font-normal">({patrolCounts[name] || 0} Patroli)</span>
+              </p>
+            </div>
+          </div>
+        )) : <p className="text-xs text-gray-400 italic">Belum ada petugas yang terdaftar</p>}
+        <p className="text-xs text-blue-600 font-medium mt-2">Shift Aktif: {selectedShift}</p>
+      </div>
+    </div>
+    <div className="grid grid-cols-2 gap-4">
+      <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+        <p className="text-emerald-600 text-xs font-bold uppercase">Tamu di Dalam</p>
+        <p className="text-2xl font-bold text-emerald-700">{tamu.filter(t => t.status === 'Masuk').reduce((sum, t) => sum + (t.jumlah || 0), 0)}</p>
+        <p className="text-[10px] text-emerald-600 font-bold mt-1">Sudah Keluar: {tamu.filter(t => t.status === 'Keluar').length}</p>
+      </div>
+      <div className="bg-amber-50 p-4 rounded-xl border border-amber-100">
+        <p className="text-amber-600 text-xs font-bold uppercase">Barang Pending</p>
+        <p className="text-2xl font-bold text-amber-700">{barang.filter(b => b.status === 'Pending').length}</p>
+        <p className="text-[10px] text-amber-600 font-bold mt-1">Sudah Diambil: {barang.filter(b => b.status === 'Diambil').length}</p>
+      </div>
+    </div>
+    <div className="bg-purple-50 p-4 rounded-xl border border-purple-100">
+        <p className="text-purple-600 text-xs font-bold uppercase">Patroli Berikutnya</p>
+        <p className="text-2xl font-bold text-purple-700">{nextPatrol}</p>
+        <p className="text-[10px] text-purple-600 font-bold mt-1">Jadwal global saat ini: {patrolTime}</p>
+    </div>
+  </div>
+);
+};
+
+const TamuView = ({ inputTamu, setInputTamu, addTamu, tamu, setTamu }) => {
+  const camRef = useRef(null);
+  const camKeluarRef = useRef(null);
+  return (
+  <div className="p-4 pb-24">
+    <h2 className="text-xl font-bold mb-2 text-emerald-700">Registrasi Tamu</h2>
+    <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-lg text-emerald-800 text-sm font-bold mb-4 flex justify-between items-center">
+      <span>Tamu saat ini di dalam:</span>
+      <span className="text-lg">{tamu.filter(t => t.status === 'Masuk').reduce((sum, t) => sum + (t.jumlah || 0), 0)} Orang</span>
+    </div>
+    <form onSubmit={addTamu} className="bg-white p-4 rounded-xl shadow-sm border mb-4 space-y-3">
+      <input className="w-full p-3 border rounded-lg text-sm" placeholder="Nama Lengkap Tamu" value={inputTamu.nama} onChange={(e) => setInputTamu({...inputTamu, nama: e.target.value})} />
+      <input className="w-full p-3 border rounded-lg text-sm" placeholder="Keperluan/Tujuan" value={inputTamu.tujuan} onChange={(e) => setInputTamu({...inputTamu, tujuan: e.target.value})} />
+      <input type="number" min="1" className="w-full p-3 border rounded-lg text-sm" placeholder="Jumlah Orang" value={inputTamu.jumlah} onChange={(e) => setInputTamu({...inputTamu, jumlah: parseInt(e.target.value) || 1})} />
+      <input type="file" accept="image/*" capture="environment" className="hidden" ref={camRef} onChange={() => setInputTamu({...inputTamu, foto: true})} />
+      <button type="button" onClick={() => camRef.current.click()} className={`w-full p-3 rounded-lg flex items-center justify-center gap-2 font-bold ${inputTamu.foto ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}>
+        <Camera className="w-5 h-5"/> {inputTamu.foto ? 'Foto Terambil' : 'Ambil Foto Identitas'}
+      </button>
+      <button type="submit" className="w-full bg-emerald-600 text-white p-3 rounded-lg flex items-center justify-center gap-2 font-bold shadow-md"><Plus className="w-5 h-5"/> Simpan Data</button>
+    </form>
+    <div className="space-y-3">
+      {tamu.map((t) => (
+        <div key={t.id} className="bg-white p-4 rounded-xl border flex justify-between items-center shadow-sm">
+          <div>
+            <p className="font-bold text-gray-800">{t.nama} <span className="text-xs text-gray-400 font-normal">({t.jumlah} orang)</span></p>
+            <p className="text-xs text-gray-500">{t.tujuan} {t.foto && <span className="text-blue-600 font-bold ml-2">[Foto Ada]</span>}</p>
+            <p className={`text-xs font-bold mt-1 ${t.status === 'Masuk' ? 'text-emerald-600' : 'text-red-500'}`}>Status: {t.status}</p>
+            {t.status === 'Keluar' && (
+              <div className="flex items-center gap-2 mt-2">
+                <button className="text-[10px] bg-gray-100 px-2 py-1 rounded font-bold text-gray-700 flex items-center gap-1">
+                  <Camera className="w-3 h-3"/> Foto Keluar
+                </button>
+                <CheckCircle className="w-5 h-5 text-emerald-500" />
+              </div>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <input type="file" accept="image/*" capture="environment" className="hidden" ref={camKeluarRef} onChange={() => setTamu(tamu.map(item => item.id === t.id ? {...item, fotoKeluar: true} : item))} />
+            {t.status === 'Masuk' && (
+              <button 
+                onClick={() => {
+                  if (!t.fotoKeluar) {
+                    camKeluarRef.current.click();
+                  } else {
+                    setTamu(tamu.map(item => item.id === t.id ? {...item, status: 'Keluar'} : item));
+                  }
+                }} 
+                className={`text-xs px-3 py-1 rounded font-bold ${t.fotoKeluar ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white'}`}
+              >
+                {t.fotoKeluar ? 'Konfirmasi Keluar' : 'Ambil Foto Keluar'}
+              </button>
+            )}
+            <button onClick={() => setTamu(tamu.filter(item => item.id !== t.id))} className="p-2 text-red-400"><Trash2 className="w-5 h-5"/></button>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+)};
+
+const BarangView = ({ inputBarang, setInputBarang, addBarang, barang, setBarang }) => {
+  const camRef = useRef(null);
+  const camAmbilRef = useRef(null);
+  return (
+  <div className="p-4 pb-24">
+    <h2 className="text-xl font-bold mb-4 text-amber-700">Logistik & Paket</h2>
+    <form onSubmit={addBarang} className="bg-white p-4 rounded-xl shadow-sm border mb-4 space-y-3">
+      <input className="w-full p-3 border rounded-lg text-sm" placeholder="Keterangan Barang" value={inputBarang.nama} onChange={(e) => setInputBarang({...inputBarang, nama: e.target.value})} />
+      <input className="w-full p-3 border rounded-lg text-sm" placeholder="Nomor Resi / Kode" value={inputBarang.kode} onChange={(e) => setInputBarang({...inputBarang, kode: e.target.value})} />
+      <input className="w-full p-3 border rounded-lg text-sm" placeholder="Nama Penerima" value={inputBarang.penerima} onChange={(e) => setInputBarang({...inputBarang, penerima: e.target.value})} />
+      <input type="file" accept="image/*" capture="environment" className="hidden" ref={camRef} onChange={() => setInputBarang({...inputBarang, foto: true})} />
+      <button type="button" onClick={() => camRef.current.click()} className={`w-full p-3 rounded-lg flex items-center justify-center gap-2 font-bold ${inputBarang.foto ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}>
+        <Camera className="w-5 h-5"/> {inputBarang.foto ? 'Foto Terambil' : 'Ambil Foto Barang'}
+      </button>
+      <button type="submit" className="w-full bg-amber-600 text-white p-3 rounded-lg flex items-center justify-center gap-2 font-bold shadow-md"><Plus className="w-5 h-5"/> Tambah Barang</button>
+    </form>
+    <div className="space-y-3">
+      {barang.map((b) => (
+        <div key={b.id} className="bg-white p-4 rounded-xl border shadow-sm">
+          <input type="file" accept="image/*" capture="environment" className="hidden" ref={camAmbilRef} onChange={() => setBarang(barang.map(item => item.id === b.id ? {...item, status: 'Diambil'} : item))} />
+          <div className="flex justify-between items-start">
+            <div>
+              <p className="font-bold text-gray-800">{b.nama} {b.foto && <span className="text-blue-600 text-[10px] bg-blue-50 px-1 rounded">[Foto Ada]</span>}</p>
+              <p className="text-xs font-mono text-amber-600">{b.kode}</p>
+              <p className="text-xs text-gray-500 flex items-center mt-1"><UserCheck className="w-3 h-3 mr-1"/> Penerima: {b.penerima}</p>
+              {b.status === 'Diambil' && (
+                <p className="text-xs font-bold text-blue-600 mt-1 flex items-center gap-1">
+                  <CheckCircle className="w-4 h-4" /> Status: Sudah Diambil [Foto Terlampir]
+                </p>
+              )}
+            </div>
+            <div className="flex flex-col gap-2">
+                <button onClick={() => setBarang(barang.filter(item => item.id !== b.id))} className="text-red-400"><Trash2 className="w-5 h-5"/></button>
+                {b.status !== 'Diambil' && (
+                    <button onClick={() => camAmbilRef.current.click()} className="text-blue-600 bg-blue-50 p-1 rounded-full"><Camera className="w-5 h-5"/></button>
+                )}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+)};
+
+const PatroliView = ({ lokasiPatroli, patrolTime, setPatrolTime, patrolPhotos, setPatrolPhotos, activeOfficerNames, patrolOfficer, setPatrolOfficer, patrolCounts, setPatrolCounts }) => {
+  const camRef = useRef(null);
+  const [activeCamIdx, setActiveCamIdx] = useState(null);
+  const allPhotosTaken = patrolPhotos.every(p => p);
+
+  const handlePhotoTaken = (idx) => {
+    const newPhotos = [...patrolPhotos];
+    newPhotos[idx] = true;
+    setPatrolPhotos(newPhotos);
+  };
+
+  return (
+  <div className="p-4 pb-24">
+    <h2 className="text-xl font-bold mb-4 text-purple-700">Patroli Lokasi</h2>
+    
+    {!allPhotosTaken && (
+        <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl mb-4 flex items-center gap-2 text-sm font-bold">
+            <AlertTriangle className="w-5 h-5" />
+            <span>Harap lengkapi foto semua titik patroli sebelum pindah jam!</span>
+        </div>
+    )}
+
+    <div className="mb-4 bg-white p-4 rounded-xl shadow-sm border space-y-3">
+      <div>
+        <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Petugas Patroli</label>
+        <select className="w-full border p-2 rounded bg-gray-50 font-bold text-gray-700" value={patrolOfficer} onChange={(e) => setPatrolOfficer(e.target.value)}>
+            <option value="">Pilih Petugas...</option>
+            {activeOfficerNames.map(name => <option key={name} value={name}>{name} ({patrolCounts[name] || 0} Patroli)</option>)}
+        </select>
+      </div>
+      <div>
+        <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Jam Patroli Global</label>
+        <select 
+            disabled={!allPhotosTaken}
+            className={`w-full border p-2 rounded bg-gray-50 font-bold ${allPhotosTaken ? 'text-gray-700' : 'text-gray-300 cursor-not-allowed'}`} 
+            value={patrolTime} 
+            onChange={(e) => {
+                if (patrolOfficer) {
+                    setPatrolCounts(prev => ({ ...prev, [patrolOfficer]: (prev[patrolOfficer] || 0) + 1 }));
+                }
+                setPatrolTime(e.target.value);
+                setPatrolPhotos(Array(13).fill(false));
+            }}
+        >
+            {Array.from({ length: 24 }, (_, i) => `${i.toString().padStart(2, '0')}:00`).map(h => <option key={h} value={h}>{h}</option>)}
+        </select>
+      </div>
+    </div>
+    <div className="space-y-3">
+      {lokasiPatroli.map((lokasi, idx) => (
+        <div key={idx} className="bg-white p-4 rounded-xl border flex justify-between items-center shadow-sm">
+          <input type="file" accept="image/*" capture="environment" className="hidden" ref={el => camRef.current = el} onChange={() => handlePhotoTaken(activeCamIdx)} />
+          <div className="flex items-center gap-3">
+            <MapPin className="text-purple-500 w-5 h-5" />
+            <div>
+                <p className="font-bold text-gray-800">{lokasi}</p>
+                {patrolPhotos[idx] && <p className="text-[10px] text-emerald-600 font-bold">[Foto Terambil]</p>}
+            </div>
+          </div>
+          <button onClick={() => { setActiveCamIdx(idx); camRef.current.click(); }} className={`${patrolPhotos[idx] ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-700'} p-3 rounded-full active:scale-95`}><Camera className="w-5 h-5" /></button>
+        </div>
+      ))}
+    </div>
+  </div>
+)};
+
+const SettingsView = ({ officeName, setOfficeName, officerNames, setOfficerNames, officerPhotos, setOfficerPhotos, setIsAuthenticated, selectedShift, setSelectedShift }) => {
+    const [saved, setSaved] = useState(false);
+    const cameraRefs = useRef([]);
+
+    const updateName = (index, name) => {
+        const newNames = [...officerNames];
+        newNames[index] = name;
+        setOfficerNames(newNames);
+        const newPhotos = [...officerPhotos];
+        newPhotos[index] = false;
+        setOfficerPhotos(newPhotos);
+    };
+
+    const handlePhoto = (index) => {
+        const newPhotos = [...officerPhotos];
+        newPhotos[index] = true;
+        setOfficerPhotos(newPhotos);
+    };
+
+    return (
+  <div className="p-4 pb-24">
+    <h2 className="text-xl font-bold mb-4 text-gray-700">Pengaturan Sistem</h2>
+    <div className="bg-white p-5 rounded-xl shadow-sm border space-y-4">
+      <div>
+        <label className="text-xs font-bold text-gray-500 uppercase mb-1 block">Nama Kantor</label>
+        <input className="w-full border-b pb-2 outline-none" value={officeName} onChange={(e) => setOfficeName(e.target.value)} />
+      </div>
+      <div className="space-y-2">
+        <label className="text-xs font-bold text-gray-500 uppercase mb-1 block">Petugas Piket (Max 5)</label>
+        {officerNames.map((name, i) => (
+            <div key={i} className="flex gap-2 items-center">
+                <input className="flex-1 border-b pb-2 outline-none" placeholder={`Petugas ${i+1}`} value={name} onChange={(e) => updateName(i, e.target.value)} />
+                <input type="file" accept="image/*" capture="user" className="hidden" ref={el => cameraRefs.current[i] = el} onChange={() => handlePhoto(i)} />
+                <button type="button" onClick={() => cameraRefs.current[i].click()} className={`p-2 rounded-lg ${officerPhotos[i] ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-600'}`}>
+                    <Camera className="w-4 h-4"/>
+                </button>
+            </div>
+        ))}
+      </div>
+      <div>
+        <label className="text-xs font-bold text-gray-500 uppercase mb-1 block">Shift Petugas</label>
+        <select className="w-full border-b pb-2 outline-none mt-2" value={selectedShift} onChange={(e) => setSelectedShift(e.target.value)}>
+          <option value="Pagi (07-15)">Pagi (07:00 - 15:00)</option>
+          <option value="Siang (15-23)">Siang (15:00 - 23:00)</option>
+          <option value="Malam (23-07)">Malam (23:00 - 07:00)</option>
+        </select>
+      </div>
+      <button onClick={() => { setSaved(true); setTimeout(() => setSaved(false), 2000); }} className={`w-full p-3 font-bold rounded-lg mt-4 shadow-md ${saved ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white'}`}>
+        {saved ? 'Tersimpan!' : 'Simpan Pengaturan'}
+      </button>
+      <button onClick={() => setIsAuthenticated(false)} className="w-full p-3 bg-red-50 text-red-600 font-bold rounded-lg mt-2 flex items-center justify-center gap-2"><LogOut className="w-5 h-5" /> Keluar</button>
+    </div>
+  </div>
+)};
+
+const App = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [activeTab, setActiveTab] = useState('settings');
+  const [password, setPassword] = useState('');
+  
+  const [officeName, setOfficeName] = useState('Kantor Unit PLN Ternate');
+  const [officerNames, setOfficerNames] = useState(['', '', '', '', '']);
+  const [officerPhotos, setOfficerPhotos] = useState([false, false, false, false, false]);
+  const [selectedShift, setSelectedShift] = useState('Pagi (07-15)');
+  
+  const [patrolTime, setPatrolTime] = useState(`${new Date().getHours().toString().padStart(2, '0')}:00`);
+  const [patrolOfficer, setPatrolOfficer] = useState('');
+  const [patrolCounts, setPatrolCounts] = useState({});
+
+  const [tamu, setTamu] = useState([]);
+  const [barang, setBarang] = useState([]);
+  const [patrolPhotos, setPatrolPhotos] = useState(Array(13).fill(false));
+
+  const [inputTamu, setInputTamu] = useState({ nama: '', tujuan: '', foto: false, jumlah: 1 });
+  const [inputBarang, setInputBarang] = useState({ nama: '', kode: '', penerima: '', foto: false });
+
+  const activeOfficerNames = officerNames.filter((name, i) => name.trim() !== '' && officerPhotos[i]);
+  const isRegistered = activeOfficerNames.length > 0;
+
+  const lokasiPatroli = [
+    'Pos Satpam Utama', 'Rumah Dinas', 'Area GIS', 'Area PLTD', 
+    'Area Penerimaan BBM', 'Area Tangki BBM', 'Kantor Utama',
+    'Area Parkir Kantor Utama', 'Area Parkir GIS', 'Rumah Hydrant', 
+    'Area TPS LB3', 'Area IPAL Domestik dan Oil Trap', 'Area Bak Air Hydrant'
+  ];
+
+  const addTamu = (e) => {
+    e.preventDefault();
+    if (!inputTamu.nama) return;
+    setTamu([...tamu, { id: Date.now(), ...inputTamu, status: 'Masuk' }]);
+    setInputTamu({ nama: '', tujuan: '', foto: false, jumlah: 1 });
+  };
+
+  const addBarang = (e) => {
+    e.preventDefault();
+    if (!inputBarang.nama) return;
+    setBarang([...barang, { id: Date.now(), ...inputBarang, status: 'Pending' }]);
+    setInputBarang({ nama: '', kode: '', penerima: '', foto: false });
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen bg-blue-900 p-8 text-white">
+        <Shield className="w-20 h-20 mb-6 text-blue-300" />
+        <h1 className="text-3xl font-bold mb-8">OmniGuard</h1>
+        <form onSubmit={(e) => { e.preventDefault(); if (password === '123') setIsAuthenticated(true); }} className="w-full max-w-xs space-y-4">
+          <input type="password" placeholder="PIN Keamanan (123)" className="w-full p-4 rounded-xl text-black text-center font-bold text-lg" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <button type="submit" className="w-full bg-white text-blue-900 font-bold py-4 rounded-xl">Masuk Sistem</button>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      <header className="p-4 bg-blue-900 text-white flex justify-between items-center shadow-lg">
+        <span className="font-bold tracking-tight">OMNIGUARD</span>
+      </header>
+
+      <main className="flex-1 overflow-y-auto">
+        {!isRegistered && activeTab !== 'settings' && (
+            <div className="p-8 text-center mt-20 text-gray-500">
+                <Lock className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+                <p className="font-bold">Sistem Terkunci</p>
+                <p className="text-sm">Silakan daftar petugas piket di menu Set terlebih dahulu.</p>
+            </div>
+        )}
+        {isRegistered && activeTab === 'dashboard' && <DashboardView officeName={officeName} officerNames={officerNames} officerPhotos={officerPhotos} tamu={tamu} barang={barang} selectedShift={selectedShift} patrolTime={patrolTime} patrolCounts={patrolCounts} />}
+        {isRegistered && activeTab === 'tamu' && <TamuView inputTamu={inputTamu} setInputTamu={setInputTamu} addTamu={addTamu} tamu={tamu} setTamu={setTamu} />}
+        {isRegistered && activeTab === 'barang' && <BarangView inputBarang={inputBarang} setInputBarang={setInputBarang} addBarang={addBarang} barang={barang} setBarang={setBarang} />}
+        {isRegistered && activeTab === 'patroli' && <PatroliView lokasiPatroli={lokasiPatroli} patrolTime={patrolTime} setPatrolTime={setPatrolTime} patrolPhotos={patrolPhotos} setPatrolPhotos={setPatrolPhotos} activeOfficerNames={activeOfficerNames} patrolOfficer={patrolOfficer} setPatrolOfficer={setPatrolOfficer} patrolCounts={patrolCounts} setPatrolCounts={setPatrolCounts} />}
+        {activeTab === 'settings' && <SettingsView officeName={officeName} setOfficeName={setOfficeName} officerNames={officerNames} setOfficerNames={setOfficerNames} officerPhotos={officerPhotos} setOfficerPhotos={setOfficerPhotos} setIsAuthenticated={setIsAuthenticated} selectedShift={selectedShift} setSelectedShift={setSelectedShift} />}
+      </main>
+      
+      <nav className="bg-white border-t p-2 flex justify-around items-center shadow-lg">
+        {[
+          { id: 'dashboard', label: 'Home', icon: Shield },
+          { id: 'tamu', label: 'Tamu', icon: Users },
+          { id: 'barang', label: 'Barang', icon: Package },
+          { id: 'patroli', label: 'Patroli', icon: ClipboardList },
+          { id: 'settings', label: 'Set', icon: Settings }
+        ].map((item) => (
+          <button 
+            key={item.id} 
+            onClick={() => { if (isRegistered || item.id === 'settings') setActiveTab(item.id); }} 
+            className={`flex flex-col items-center p-2 ${(activeTab === item.id) ? 'text-blue-600' : (isRegistered || item.id === 'settings') ? 'text-gray-400' : 'text-gray-200'}`}
+          >
+            <item.icon className="w-6 h-6" />
+            <span className="text-[10px] font-bold">{item.label}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+};
+
+export default App;
